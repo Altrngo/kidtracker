@@ -11,7 +11,8 @@ RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y \
       libpq-dev \
       curl \
-      libjemalloc2 && \
+      libjemalloc2 \
+      libyaml-0-2 && \
     rm -rf /var/lib/apt/lists/*
 
 ENV RAILS_ENV="production" \
@@ -28,7 +29,8 @@ RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y \
       build-essential \
       git \
-      pkg-config && \
+      pkg-config \
+      libyaml-dev && \
     rm -rf /var/lib/apt/lists/*
 
 COPY Gemfile Gemfile.lock ./
@@ -51,7 +53,7 @@ COPY --from=build /rails /rails
 # Crée un user non-root pour exécuter l'app
 RUN groupadd --system --gid 1000 rails && \
     useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash && \
-    chown -R rails:rails db log storage tmp
+    chown -R rails:rails db log tmp
 
 USER 1000:1000
 

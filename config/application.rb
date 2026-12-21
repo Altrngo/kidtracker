@@ -38,5 +38,13 @@ module Kidtracker
 
     # Don't generate system test files.
     config.generators.system_tests = nil
+
+    # Sans ceci, Date.current est calculé en UTC : entre minuit et 1 h
+    # (2 h en été), le tableau de bord affichait encore la veille et la
+    # nouvelle semaine ne commençait qu'à 1 h du matin le lundi.
+    config.time_zone = "Europe/Zurich"
+
+    config.i18n.default_locale    = :fr
+    config.i18n.available_locales = [ :fr, :en ]
   end
 end

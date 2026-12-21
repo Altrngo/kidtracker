@@ -34,8 +34,9 @@ Rails.application.routes.draw do
     resources :point_transactions, only: %i[index new create]
   end
 
-  resources :items
-  resources :privileges
+  # Pas de vue « show » : la route renvoyait une erreur 500 (template manquant)
+  resources :items,      except: :show
+  resources :privileges, except: :show
 
   namespace :admin do
     resources :users

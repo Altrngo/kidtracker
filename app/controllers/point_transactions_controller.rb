@@ -35,17 +35,14 @@ class PointTransactionsController < ApplicationController
     quantity  = 1 if quantity < 1
 
     total_cost = privilege.point_cost * quantity
+    label      = quantity > 1 ? "#{privilege.name} ×#{quantity}" : privilege.name
 
-    if @child.total_points < total_cost
-      redirect_to new_child_point_transaction_path(@child),
-        alert: "Solde insuffisant : #{total_cost} pts nécessaires, " \
-               "#{@child.first_name} en a #{@child.total_points}."
-      return
-    end
+    # Vérification du solde ET débit sous le même verrou : sans lui, deux
+    # parents validant un rachat en même temps passaient tous deux le
+    # contrôle de solde, et l'enfant finissait en négatif.
+    redeemed = @child.with_lock do
+      next false if @child.total_points < total_cost
 
-    label = quantity > 1 ? "#{privilege.name} ×#{quantity}" : privilege.name
-
-    ActiveRecord::Base.transaction do
       @child.point_transactions.create!(
         privilege: privilege,
         quantity:  quantity,
@@ -54,6 +51,14 @@ class PointTransactionsController < ApplicationController
         user:      current_user
       )
       @child.decrement!(:total_points, total_cost)
+      true
+    end
+
+    unless redeemed
+      redirect_to new_child_point_transaction_path(@child),
+        alert: "Solde insuffisant : #{total_cost} pts nécessaires, " \
+               "#{@child.first_name} en a #{@child.total_points}."
+      return
     end
 
     redirect_to child_point_transactions_path(@child),
@@ -71,7 +76,7 @@ class PointTransactionsController < ApplicationController
       return
     end
 
-    ActiveRecord::Base.transaction do
+    @child.with_lock do
       @child.point_transactions.create!(
         amount:   amount,
         reason:   reason,

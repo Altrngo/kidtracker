@@ -29,6 +29,8 @@ module Admin
 
     def update
       attrs = user_params
+      # Un admin qui se retire ses propres droits ne pourrait plus revenir ici
+      attrs = attrs.except(:admin) if @user == current_user
       # Ne pas écraser le mot de passe si le champ est laissé vide
       attrs = attrs.except(:password, :password_confirmation) if attrs[:password].blank?
 
@@ -42,6 +44,20 @@ module Admin
     def destroy
       if @user == current_user
         redirect_to admin_users_path, alert: "Vous ne pouvez pas supprimer votre propre compte."
+        return
+      end
+
+      # User has_many :children, dependent: :destroy : supprimer un parent
+      # effaçait en cascade les enfants qu'il avait créés, avec toutes leurs
+      # semaines et leur historique de points. On bloque tant qu'il possède
+      # des données.
+      owned = { "enfant(s)" => @user.children.count,
+                "item(s)" => @user.items.count,
+                "privilège(s)" => @user.privileges.count }.select { |_, n| n.positive? }
+      if owned.any?
+        detail = owned.map { |label, n| "#{n} #{label}" }.join(", ")
+        redirect_to admin_users_path,
+          alert: "Suppression impossible : #{@user.display_name} possède #{detail}."
         return
       end
 

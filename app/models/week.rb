@@ -25,12 +25,17 @@ class Week < ApplicationRecord
   end
 
   # `author` est le parent qui a cliqué sur « Finaliser ».
+  #
+  # with_lock pose un SELECT … FOR UPDATE sur la ligne de la semaine :
+  # deux clics rapprochés (double-tap sur mobile) sont sérialisés, et le
+  # second voit finalized = true après rechargement. Sans verrou, les deux
+  # requêtes lisaient finalized = false et créditaient deux fois.
   def finalize!(author = nil)
-    return if finalized?
+    with_lock do
+      next false if finalized?
 
-    total = day_entries.sum(:computed_points)
+      total = day_entries.sum(:computed_points)
 
-    transaction do
       update!(week_score: total, finalized: true)
 
       child.point_transactions.create!(
@@ -40,6 +45,7 @@ class Week < ApplicationRecord
       )
 
       child.increment!(:total_points, total)
+      true
     end
   end
 

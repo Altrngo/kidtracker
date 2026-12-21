@@ -1,12 +1,9 @@
 # app/controllers/items_controller.rb
 class ItemsController < ApplicationController
-  before_action :set_item, only: %i[show edit update destroy]
+  before_action :set_item, only: %i[edit update destroy]
 
   def index
     @items = policy_scope(Item).order(:category, :name)
-  end
-
-  def show
   end
 
   def new

@@ -13,7 +13,9 @@ services:
     volumes:
       - kidtracker_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U kidtracker"]
+      # -d : sinon pg_isready cherche une base nommée « kidtracker »
+      # et pollue les logs avec des FATAL toutes les 10 s
+      test: ["CMD-SHELL", "pg_isready -U kidtracker -d kidtracker_production"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -39,20 +41,18 @@ services:
       RAILS_MASTER_KEY: ${RAILS_MASTER_KEY}
       RAILS_SERVE_STATIC_FILES: "true"
       RAILS_LOG_TO_STDOUT: "true"
-      # Mettre à "true" uniquement si HTTPS est en place via reverse proxy
-      RAILS_FORCE_SSL: "false"
+      # Lu depuis .env. Une valeur littérale ici écraserait celle du .env.
+      RAILS_FORCE_SSL: ${RAILS_FORCE_SSL:-false}
     ports:
-      # Port exposé sur le NAS — ajuste selon tes besoins
-      - "3010:3000"
-    volumes:
-      # Persistance des fichiers uploadés / Active Storage si utilisé
-      - kidtracker_storage:/rails/storage
+      # Lié à la boucle locale uniquement : seul le reverse proxy DSM
+      # (qui tourne sur le NAS lui-même) peut joindre l'app. Plus d'accès
+      # HTTP en clair depuis le LAN sur IP:3010.
+      - "127.0.0.1:3010:3000"
     networks:
       - kidtracker_net
 
 volumes:
   kidtracker_db_data:
-  kidtracker_storage:
 
 networks:
   kidtracker_net:

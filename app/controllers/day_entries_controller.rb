@@ -6,6 +6,17 @@ class DayEntriesController < ApplicationController
   # Params : child_item_id, day_of_week, emoji_state
   # emoji_state == "none" → l'entrée est supprimée
   def update
+    # La vue masque les boutons d'une semaine finalisée, mais une requête
+    # forgée pouvait encore modifier des cases après le crédit des points :
+    # le solde de l'enfant ne correspondait alors plus au tableau.
+    if @week.finalized?
+      respond_to do |format|
+        format.turbo_stream { head :forbidden }
+        format.json { render json: { ok: false, error: "Semaine finalisée" }, status: :forbidden }
+      end
+      return
+    end
+
     child_item = @week.child.child_items.find(params[:child_item_id])
     day        = params[:day_of_week].to_i
 

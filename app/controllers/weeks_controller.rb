@@ -22,12 +22,12 @@ class WeeksController < ApplicationController
   end
 
   def finalize
-    if @week.finalized?
-      redirect_to child_week_path(@child, @week), alert: "Cette semaine est déjà finalisée."
-    else
-      @week.finalize!(current_user)   # ← traçabilité de l'auteur
+    # finalize! renvoie false si la semaine l'était déjà (vérifié sous verrou)
+    if @week.finalize!(current_user)
       redirect_to child_weeks_path(@child),
         notice: "Semaine finalisée — #{@week.week_score} points ajoutés."
+    else
+      redirect_to child_week_path(@child, @week), alert: "Cette semaine est déjà finalisée."
     end
   end
 

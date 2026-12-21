@@ -1,14 +1,25 @@
-# This file should ensure the existence of records required to run the application in every environment (production,
-# development, test). The code here should be idempotent so that it can be executed at any point in every environment.
-# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
+# db/seeds.rb
 #
-# Example:
+# ⚠️ `db:prepare` (lancé par bin/docker-entrypoint) exécute ce fichier quand
+# il initialise une base vide. Aucun identifiant ne doit donc y figurer en
+# dur : le dépôt est public.
 #
-#   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
-#     MovieGenre.find_or_create_by!(name: genre_name)
-#   end
+# Création du premier administrateur :
+#   ADMIN_EMAIL=moi@exemple.com ADMIN_USERNAME=papa ADMIN_PASSWORD='...' bin/rails db:seed
+#
+# Sans ces variables, le seed ne crée rien.
 
-User.find_or_create_by!(email: "admin@family.local") do |u|
-  u.password = "changeme123!"
-  u.admin    = true
+email    = ENV["ADMIN_EMAIL"]
+username = ENV["ADMIN_USERNAME"]
+password = ENV["ADMIN_PASSWORD"]
+
+if email.present? && username.present? && password.present?
+  User.find_or_create_by!(email: email) do |u|
+    u.username = username
+    u.password = password
+    u.admin    = true
+  end
+  puts "Administrateur #{email} prêt."
+else
+  puts "Seed ignoré : ADMIN_EMAIL, ADMIN_USERNAME et ADMIN_PASSWORD non définis."
 end

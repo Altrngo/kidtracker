@@ -11,7 +11,11 @@ class ChildItemsController < ApplicationController
   end
 
   def bulk_update
-    selected = Array(params[:item_ids]).map(&:to_i)
+    # Seuls les items visibles par l'utilisateur sont acceptés : un id
+    # forgé pointant vers l'item d'un autre compte (ou inexistant, ce qui
+    # levait une erreur de clé étrangère → 500) est ignoré.
+    allowed  = policy_scope(Item).pluck(:id)
+    selected = Array(params[:item_ids]).map(&:to_i) & allowed
     existing = @child.child_items.index_by(&:item_id)
 
     added = reactivated = deactivated = removed = 0
@@ -58,6 +62,13 @@ class ChildItemsController < ApplicationController
   def create
     @child_item = @child.child_items.build(child_item_params)
     authorize @child_item
+
+    unless policy_scope(Item).exists?(id: @child_item.item_id)
+      @child_item.errors.add(:item_id, "n'est pas disponible")
+      @available_items = available_items
+      render :new, status: :unprocessable_entity
+      return
+    end
 
     if @child_item.save
       redirect_to @child, notice: "Item assigné à #{@child.first_name}."

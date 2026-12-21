@@ -1,7 +1,10 @@
 # app/models/user.rb
 class User < ApplicationRecord
+  # :recoverable retiré : l'app n'envoie pas d'e-mails, le lien
+  # « mot de passe oublié » provoquait une erreur 500. Un mot de passe
+  # perdu se réinitialise depuis Admin > Utilisateurs.
   devise :database_authenticatable, :registerable,
-         :recoverable, :rememberable, :validatable,
+         :rememberable, :validatable,
          :lockable, :timeoutable
 
   has_many :children,           dependent: :destroy

@@ -44,11 +44,9 @@
         <%= f.submit "Se connecter", class: "kt-btn kt-btn--primary kt-auth-submit" %>
       <% end %>
 
-      <% if devise_mapping.recoverable? && controller_name != "passwords" %>
-        <div class="kt-auth-links">
-          <%= link_to "Mot de passe oublié ?", new_password_path(resource_name) %>
-        </div>
-      <% end %>
+      <div class="kt-auth-links">
+        Mot de passe oublié ? Demande à l'administrateur de le réinitialiser.
+      </div>
     </div>
 
   </div>
